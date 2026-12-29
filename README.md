@@ -19,7 +19,7 @@
   <h3>Drop a mini vinyl. Let the music play.</h3>
 
   <p>
-    *One cannot be aware of the value of a Moment, until the moment becomes Memory.*
+    <i>One cannot be aware of the value of a Moment, until the moment becomes Memory.</i><br />
     A miniature retro turntable powered by ESP32 that turns physical NFC mini-vinyl discs into offline MP3 playback,<br />
     a classic Bluetooth speaker, LAN music search, and mood-based song discovery.
   </p>
