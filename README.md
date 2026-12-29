@@ -1,6 +1,39 @@
-# SoundKeeper（记忆刻录）
+<div align="center">
+  <h1>
+    <img src="assets/images/logo.svg" alt="SoundKeeper Logo" width="52" height="52" align="absmiddle" />
+    &nbsp;SoundKeeper
+  </h1>
 
-**ESP32 NFC Vinyl Music Player** — A miniature retro turntable that turns physical NFC mini-vinyl discs into offline MP3 playback, a classic Bluetooth speaker, LAN music search, and mood-based song discovery.
+  <p>
+    <a href="https://github.com/PluckWu/soundkeeper-nfc-player/stargazers"><img src="https://img.shields.io/github/stars/PluckWu/soundkeeper-nfc-player?style=flat&color=E25B2D" alt="GitHub Stars" /></a>
+    <img src="https://img.shields.io/badge/Hardware-ESP32-1E293B?style=flat&logo=espressif&logoColor=white" alt="ESP32" />
+    <img src="https://img.shields.io/badge/NFC-MFRC522-0EA5E9?style=flat" alt="NFC MFRC522" />
+    <img src="https://img.shields.io/badge/Audio-I2S%20%2B%20Bluetooth%20A2DP-10B981?style=flat" alt="I2S + Bluetooth A2DP" />
+    <img src="https://img.shields.io/badge/UI-Mobile%20Web%20UI-F59E0B?style=flat" alt="Mobile Web UI" />
+  </p>
+
+  <p>
+    <strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
+  </p>
+
+  <h3>Drop a mini vinyl. Let the music play.</h3>
+
+  <p>
+    A miniature retro turntable powered by ESP32 that turns physical NFC mini-vinyl discs into offline MP3 playback,<br />
+    a classic Bluetooth speaker, LAN music search, and mood-based song discovery.
+  </p>
+
+  <p>
+    <a href="#features--6-disc-interaction-design">Features</a> &nbsp;·&nbsp;
+    <a href="#system-architecture">Architecture</a> &nbsp;·&nbsp;
+    <a href="#hardware-overview">Hardware</a> &nbsp;·&nbsp;
+    <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+    <a href="#repository-structure">Structure</a> &nbsp;·&nbsp;
+    <a href="#documentation">Docs</a>
+  </p>
+</div>
+
+<br />
 
 <p align="center">
   <img src="assets/images/hero_closed.jpg" alt="SoundKeeper Hardware Prototype" width="46%" />
