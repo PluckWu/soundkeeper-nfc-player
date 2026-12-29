@@ -1,0 +1,28 @@
+# Local-only archive (slides, large media, backups, build artifacts)
+_local_archive/
+
+# Secrets & generated device headers
+SoundKeeper/keys.h
+seed/data.h
+first-bindings.json
+
+# Build outputs & firmware dumps
+build-*/
+flashcopy/
+archives/
+*.bin
+
+# Python vendor & cache
+tools/vendor/
+**/__pycache__/
+*.pyc
+
+# Logs & transient runtime files
+*.log
+*.local
+watch.cmd
+web/mobile-test.png
+
+# OS metadata
+.DS_Store
+Thumbs.db

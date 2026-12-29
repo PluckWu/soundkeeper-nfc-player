@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F5EFE4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="声藏 SoundKeeper" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>声藏 SoundKeeper — 实体唱片映射工坊</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Space+Mono:wght@400;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #F5EFE4;
+      --bg-surface: #FCF9F3;
+      --bg-elevated: #FFFDF9;
+      --bg-inset: #EDE5D7;
+      --border-warm: #E2D7C5;
+      --border-strong: #CCBFA9;
+      --ink-primary: #2A231E;
+      --ink-secondary: #685B4F;
+      --ink-muted: #988A7A;
+      --accent-persimmon: #D65A31;
+      --accent-persimmon-hover: #BF4B25;
+      --accent-amber: #C98E2B;
+      --accent-sage: #477858;
+      --accent-crimson: #BE3E34;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Subtle sunlit paper grain texture */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .font-serif-editorial {
+      font-family: "Playfair Display", "ZCOOL XiaoWei", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      letter-spacing: 0.035em;
+      font-variant-numeric: lining-nums;
+    }
+
+    .font-brand-latin {
+      font-family: "Playfair Display", Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .font-mono-code {
+      font-family: "Space Mono", "JetBrains Mono", "SF Mono", "Menlo", "Consolas", monospace;
+      letter-spacing: 0.02em;
+    }
+
+    /* Elevated warm card */
+    .warm-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 2px 6px rgba(74, 55, 35, 0.03), 0 10px 24px rgba(74, 55, 35, 0.045);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+
+    .warm-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 4px 12px rgba(74, 55, 35, 0.05), 0 16px 32px rgba(74, 55, 35, 0.075);
+    }
+
+    /* Tactile inset well */
+    .warm-inset {
+      background: var(--bg-inset);
+      border: 1px solid #DFD4C2;
+      box-shadow: inset 0 1px 3px rgba(66, 49, 31, 0.06);
+    }
+
+    /* Vinyl Disc Visual */
+    .vinyl-stage {
+      position: relative;
+      width: 112px;
+      height: 82px;
+      flex-shrink: 0;
+    }
+
+    .vinyl-sleeve {
+      position: absolute;
+      left: 0;
+      top: 2px;
+      width: 78px;
+      height: 78px;
+      border-radius: 7px;
+      border: 1px solid rgba(42, 35, 30, 0.14);
+      box-shadow: 2px 4px 10px rgba(42, 35, 30, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      z-index: 2;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px;
+    }
+
+    .vinyl-sleeve::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 48%, rgba(42,35,30,0.08) 100%);
+      pointer-events: none;
+    }
+
+    .vinyl-disc {
+      position: absolute;
+      right: 2px;
+      top: 4px;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, transparent 0 15px, rgba(255,255,255,0.06) 15.5px 16px, transparent 16.5px),
+        repeating-radial-gradient(circle at center, #25211E 0px, #25211E 2px, #1B1816 2.5px, #2D2824 3.5px);
+      box-shadow: 0 3px 10px rgba(28, 22, 18, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      z-index: 1;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vinyl-disc::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 25deg,
+        transparent 0deg,
+        rgba(255, 245, 230, 0.14) 32deg,
+        transparent 68deg,
+        transparent 180deg,
+        rgba(255, 245, 230, 0.12) 215deg,
+        transparent 255deg
+      );
+      pointer-events: none;
+    }
+
+    .vinyl-label {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+    }
+
+    .vinyl-spindle {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #F5EFE4;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.45);
+    }
+
+    .disc-card:hover .vinyl-disc {
+      transform: translateX(7px);
+    }
+
+    .disc-card.is-playing .vinyl-disc {
+      transform: translateX(10px);
+    }
+
+    .disc-card.is-playing .vinyl-disc-rotor {
+      animation: vinylSpin 3.6s linear infinite;
+    }
+
+    @keyframes vinylSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* LED indicator glow */
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .led-ready {
+      background-color: #DCD6CA;
+      box-shadow: 0 0 0 2px rgba(220, 214, 202, 0.35), 0 0 6px rgba(255, 252, 244, 0.8);
+    }
+    .led-playing {
+      background-color: #4D8B62;
+      box-shadow: 0 0 0 2px rgba(77, 139, 98, 0.25), 0 0 9px rgba(77, 139, 98, 0.65);
+    }
+    .led-paused {
+      background-color: #D99B29;
+      box-shadow: 0 0 0 2px rgba(217, 155, 41, 0.25), 0 0 9px rgba(217, 155, 41, 0.65);
+    }
+    .led-error {
+      background-color: #C94338;
+      box-shadow: 0 0 0 2px rgba(201, 67, 56, 0.25), 0 0 9px rgba(201, 67, 56, 0.7);
+      animation: ledPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes ledPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Drag-over feedback */
+    .drop-active {
+      border-color: var(--accent-persimmon) !important;
+      background-color: #FDF3EC !important;
+      box-shadow: 0 0 0 3px rgba(214, 90, 49, 0.14) !important;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6CBB8;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #BFB19B;
+    }
+
+    /* NFC Scan ripple */
+    @keyframes nfcRipple {
+      0% { box-shadow: 0 0 0 0 rgba(214, 90, 49, 0.45); }
+      100% { box-shadow: 0 0 0 12px rgba(214, 90, 49, 0); }
+    }
+    .nfc-scanning {
+      animation: nfcRipple 0.75s ease-out 2;
+    }
+  </style>
+</head>
+<body class="relative z-10 selection:bg-[#D65A31]/20 selection:text-[#2A231E]">
+
+  <!-- Top Studio Header -->
+  <header class="sticky top-0 z-30 border-b border-[#E2D7C5] bg-[#F5EFE4]/90 backdrop-blur-md">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-[#FCF9F3] border border-[#DFD4C2] shadow-sm flex items-center justify-center shrink-0">
+          <!-- Custom Mini Turntable SVG Mark -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#F3EADB" stroke="#2A231E" stroke-width="1.5"/>
+            <circle cx="10.5" cy="12" r="5.5" fill="#2A231E"/>
+            <circle cx="10.5" cy="12" r="2.2" fill="#D65A31"/>
+            <circle cx="10.5" cy="12" r="0.7" fill="#FCF9F3"/>
+            <path d="M18 7.5V13.2L15.6 15.2" stroke="#685B4F" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18" cy="7.5" r="1.2" fill="#C98E2B"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-serif-editorial text-xl sm:text-2xl font-normal tracking-wider text-[#2A231E] truncate">声藏 <span class="font-brand-latin text-[#B24A27] text-lg sm:text-xl ml-0.5">SoundKeeper</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#EDE5D7] text-[#685B4F] border border-[#DDD1BE]">V1.0 桌面配置台</span>
+          </div>
+          <p class="text-[11px] text-[#8E7F6F] truncate hidden md:block">microSD 音频库 · NFC 实体唱片 UID 一一对应工作站</p>
+        </div>
+      </div>
+
+      <!-- Right Toolbar Actions -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <!-- Simulated SD Card Pill -->
+        <button id="sdStatusBtn" type="button" class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#FCF9F3] border border-[#DFD4C2] text-[#5B4F43] hover:border-[#C9BBA4] transition">
+          <span class="w-2 h-2 rounded-full bg-[#477858]"></span>
+          <span>microSD (FAT32) · 模拟盘</span>
+        </button>
+
+        <!-- Inspect JSON Button -->
+        <button id="openJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#FCF9F3] border border-[#D8CBB7] text-[#3A3028] hover:bg-[#FFFDF9] hover:border-[#BBA98F] transition shadow-xs">
+          <i data-lucide="file-json-2" class="w-4 h-4 text-[#C98E2B]"></i>
+          <span class="hidden sm:inline">mappings.json</span>
+          <span class="sm:hidden">JSON</span>
+        </button>
+
+        <!-- Primary Action: New Disc Binding -->
+        <button id="openBindModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#D65A31] text-[#FFFDF9] hover:bg-[#BF4B25] active:scale-[0.98] transition shadow-sm">
+          <i data-lucide="disc-3" class="w-4 h-4"></i>
+          <span>新建唱片绑定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24">
+
+    <!-- Overview Metric Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 mb-6">
+      <div class="warm-card rounded-2xl p-4 sm:px-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-[#8B7D6D] tracking-wide">已绑定实体唱片</p>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="statBoundCount" class="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#2A231E]">0</span>
+            <span class="text-xs text-[#8B7D6D]">张 · NTAG213</span>
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-[#F6EAE0] text-[#D65A31] flex items-center justify-center border border-[#EED5C4]">
+          <i data-lucide="disc" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="warm-card rounded-2xl p-4 sm:px-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-[#8B7D6D] tracking-wide">/music/ 音频曲库</p>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="statTrackCount" class="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#2A231E]">0</span>
+            <span id="statTrackSize" class="text-xs text-[#8B7D6D]">首 · 0 MB</span>
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-[#F4EEDB] text-[#B88122] flex items-center justify-center border border-[#E7DAB5]">
+          <i data-lucide="music" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="warm-card rounded-2xl p-4 sm:px-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-[#8B7D6D] tracking-wide">映射配置健康度</p>
+          <div class="mt-1 flex items-center gap-2">
+            <span id="statHealthBadge" class="inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-[#477858]">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>全部有效</span>
+            </span>
+          </div>
+          <p id="statHealthSub" class="text-[11px] text-[#8B7D6D] mt-0.5">UID 规范化 · 无冲突映射</p>
+        </div>
+        <div id="statHealthIconWrap" class="w-10 h-10 rounded-xl bg-[#E7F0EA] text-[#477858] flex items-center justify-center border border-[#CBE0D2]">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Studio Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (7/12): Bound Vinyl Discs & UID Mapping Gallery -->
+      <section class="lg:col-span-7 xl:col-span-8 space-y-4">
+        <!-- Filter & Search Bar -->
+        <div class="warm-card rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-1.5 bg-[#EDE5D7] p-1 rounded-xl self-start">
+            <button data-filter="all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition bg-[#FFFDF9] text-[#2A231E] shadow-xs">全部唱片</button>
+            <button data-filter="valid" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-[#685B4F] hover:text-[#2A231E]">正常有效</button>
+            <button data-filter="issue" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-[#685B4F] hover:text-[#2A231E]">异常待处理</button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-1 sm:max-w-xs">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-[#988A7A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="searchInput" type="text" placeholder="搜索唱片名、MP3 或 UID..." class="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs sm:text-sm bg-[#FFFDF9] border border-[#DDD1BE] text-[#2A231E] placeholder-[#A49686] focus:outline-none focus:border-[#D65A31] transition" />
+            </div>
+            <div class="flex items-center bg-[#EDE5D7] p-1 rounded-xl shrink-0">
+              <button id="viewGridBtn" type="button" title="唱片墙视图" class="p-1.5 rounded-lg bg-[#FFFDF9] text-[#2A231E] shadow-xs transition">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="viewListBtn" type="button" title="清单视图" class="p-1.5 rounded-lg text-[#7A6C5E] hover:text-[#2A231E] transition">
+                <i data-lucide="list" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tip Banner for Drag & Drop Pairing -->
+        <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#EFE7D8]/80 border border-[#E2D6C2] text-xs text-[#6E6053]">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#C98E2B] shrink-0"></i>
+            <span>提示：可将右侧 <span class="font-mono-code text-[#2A231E]">/music/</span> 中的 MP3 直接拖拽到任意唱片卡片上快速换歌；支持多张唱片绑定同一首曲目。</span>
+          </div>
+        </div>
+
+        <!-- Vinyl Discs Container -->
+        <div id="discCollection" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (5/12): MP3 Upload Dropzone & /music/ Library -->
+      <aside class="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-20">
+        <!-- MP3 Upload Card -->
+        <div class="warm-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-serif-editorial text-base font-semibold text-[#2A231E]">导入 MP3 音频</h2>
+              <p class="text-[11px] text-[#8B7D6D] mt-0.5">目标目录：<span class="font-mono-code text-[#5E5145]">SD_ROOT/music/</span></p>
+            </div>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono-code bg-[#F3ECE0] text-[#7A6C5E] border border-[#E2D6C2]">44.1kHz · 128k</span>
+          </div>
+
+          <!-- Tactile Dropzone -->
+          <div id="mp3Dropzone" class="rounded-2xl border-2 border-dashed border-[#D2C4AE] bg-[#F7F1E6] hover:border-[#D65A31] hover:bg-[#FAF4EA] transition p-5 text-center cursor-pointer group">
+            <input id="mp3FileInput" type="file" accept=".mp3,audio/mpeg" multiple class="hidden" />
+            <div class="w-11 h-11 mx-auto rounded-2xl bg-[#FFFDF9] border border-[#E2D7C5] shadow-xs flex items-center justify-center text-[#D65A31] group-hover:scale-105 transition">
+              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+            </div>
+            <p class="mt-3 text-sm font-medium text-[#2A231E]">拖拽 .mp3 文件到此处，或点击选择</p>
+            <p class="mt-1 text-[11px] text-[#8E7F6F]">前端交互演示模式：文件仅在浏览器内存模拟入库</p>
+            <div class="mt-3.5 flex items-center justify-center gap-2">
+              <button id="browseMp3Btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#FFFDF9] border border-[#D8CBB7] text-[#3A3028] hover:border-[#BFA98C] transition">
+                选择本地 MP3
+              </button>
+              <button id="addSampleMp3Btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#EDE5D7] text-[#5C4F43] hover:bg-[#E4DAC7] transition">
+                + 模拟导入一首
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- /music/ Track Library -->
+        <div class="warm-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3.5">
+            <div class="flex items-center gap-2">
+              <h2 class="font-serif-editorial text-base font-semibold text-[#2A231E]">曲库列表</h2>
+              <span id="libraryCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#EDE5D7] text-[#685B4F]">0</span>
+            </div>
+            <button id="resetDemoBtn" type="button" class="text-[11px] text-[#8E7F6F] hover:text-[#D65A31] transition inline-flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              <span>重置示例</span>
+            </button>
+          </div>
+
+          <div id="trackLibraryList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Bottom Floating Hardware State & Audition Bar -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-[780px]">
+    <div class="rounded-2xl bg-[#2A231E]/95 text-[#FAF6EE] border border-[#433830] shadow-xl backdrop-blur-md px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Hardware RGB LED Indicator -->
+        <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#3A312A] border border-[#4D4138] shrink-0">
+          <span id="hwLedDot" class="led-dot led-ready"></span>
+          <span id="hwStateLabel" class="font-mono-code text-[11px] tracking-wider text-[#E6DDD0]">READY</span>
+        </div>
+        <div class="min-w-0">
+          <p id="hwNowPlayingTitle" class="text-xs sm:text-sm font-medium text-[#FCF9F3] truncate">等待放置黑胶唱片 · 点击任意卡片试听</p>
+          <p id="hwNowPlayingSub" class="text-[11px] font-mono-code text-[#A99B8B] truncate">LED 暗白常亮 · 13.56MHz RC522 就绪</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="hwPlayPauseBtn" type="button" disabled class="w-8 h-8 rounded-xl bg-[#D65A31] disabled:bg-[#473D35] disabled:text-[#8E7F6F] text-white flex items-center justify-center hover:bg-[#BF4B25] transition" title="播放/暂停（模拟主机短按）">
+          <i id="hwPlayPauseIcon" data-lucide="play" class="w-4 h-4"></i>
+        </button>
+        <button id="hwStopBtn" type="button" disabled class="w-8 h-8 rounded-xl bg-[#3A312A] disabled:opacity-40 text-[#E6DDD0] flex items-center justify-center hover:bg-[#4B3F36] transition" title="移开唱片 / 停止预览">
+          <i data-lucide="square" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Bind / Edit Vinyl Disc -->
+  <div id="bindModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#2A231E]/45 backdrop-blur-xs">
+    <div class="warm-card bg-[#FCF9F3] rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl border border-[#D8CBB7]">
+      <div class="px-6 py-4 border-b border-[#E5DAC8] flex items-center justify-between bg-[#F7F1E6]">
+        <div>
+          <h3 id="bindModalTitle" class="font-serif-editorial text-lg font-semibold text-[#2A231E]">新建唱片绑定</h3>
+          <p class="text-xs text-[#8B7D6D]">仅读取标签 UID，不改写芯片数据</p>
+        </div>
+        <button id="closeBindModalBtn" type="button" class="w-8 h-8 rounded-xl text-[#7A6C5E] hover:bg-[#EDE5D7] flex items-center justify-center transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="bindForm" class="p-6 space-y-4">
+        <input type="hidden" id="editingDiscId" value="" />
+
+        <!-- RFID UID Field -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="uidInput" class="text-xs font-semibold text-[#4A3F35]">射频标签 UID（NTAG213 / 14位十六进制）</label>
+            <button id="simulateScanBtn" type="button" class="inline-flex items-center gap-1 text-[11px] font-medium text-[#D65A31] hover:text-[#BF4B25] transition">
+              <i data-lucide="nfc" class="w-3.5 h-3.5"></i>
+              <span>模拟刷卡读取 UID</span>
+            </button>
+          </div>
+          <div class="relative">
+            <input id="uidInput" type="text" required placeholder="例如：04A1B2C3D4E5F6" class="w-full px-3.5 py-2.5 rounded-xl font-mono-code text-sm tracking-wider uppercase bg-[#FFFDF9] border border-[#D8CBB7] text-[#2A231E] placeholder-[#B3A595] focus:outline-none focus:border-[#D65A31] transition" />
+          </div>
+          <p id="uidValidationMsg" class="mt-1 text-[11px] text-[#8E7F6F]">自动统一为大写无空格格式，系统将校验 UID 唯一性。</p>
+        </div>
+
+        <!-- Track Selection -->
+        <div>
+          <label for="trackSelect" class="block text-xs font-semibold text-[#4A3F35] mb-1.5">对应 microSD 音频文件（/music/）</label>
+          <select id="trackSelect" required class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#FFFDF9] border border-[#D8CBB7] text-[#2A231E] focus:outline-none focus:border-[#D65A31] transition">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <!-- Disc Display Name (UI metadata) -->
+        <div>
+          <label for="discTitleInput" class="block text-xs font-semibold text-[#4A3F35] mb-1.5">唱片封面标题 <span class="font-normal text-[#988A7A]">（仅用于界面展示，不改变 JSON 结构）</span></label>
+          <input id="discTitleInput" type="text" placeholder="例如：午后爵士钢琴曲" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#FFFDF9] border border-[#D8CBB7] text-[#2A231E] placeholder-[#B3A595] focus:outline-none focus:border-[#D65A31] transition" />
+        </div>
+
+        <!-- Vintage Center Label Color Picker -->
+        <div>
+          <span class="block text-xs font-semibold text-[#4A3F35] mb-2">黑胶盘芯复古色标</span>
+          <div id="colorPalettePicker" class="flex items-center gap-2.5 flex-wrap">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-[#E8DFCE]">
+          <button id="cancelBindBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-[#685B4F] hover:bg-[#EDE5D7] transition">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#D65A31] text-[#FFFDF9] hover:bg-[#BF4B25] transition shadow-xs">保存绑定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DRAWER: mappings.json Inspector & Export -->
+  <div id="jsonDrawer" class="fixed inset-0 z-50 hidden justify-end bg-[#2A231E]/40 backdrop-blur-xs">
+    <div class="w-full max-w-lg bg-[#FCF9F3] h-full shadow-2xl border-l border-[#D8CBB7] flex flex-col">
+      <div class="px-6 py-4 border-b border-[#E5DAC8] bg-[#F7F1E6] flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="font-serif-editorial text-lg font-semibold text-[#2A231E]">mappings.json 预览与导出</h3>
+          </div>
+          <p class="text-xs text-[#8B7D6D]">放置于 microSD 卡根目录 · 重启主机后自动加载</p>
+        </div>
+        <button id="closeJsonDrawerBtn" type="button" class="w-8 h-8 rounded-xl text-[#7A6C5E] hover:bg-[#EDE5D7] flex items-center justify-center transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 flex-1 overflow-y-auto space-y-5">
+        <!-- Validation Checklist -->
+        <div id="jsonChecklist" class="rounded-2xl bg-[#F4EDE0] border border-[#E2D6C2] p-4 space-y-2 text-xs">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Formatted JSON Code Block -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-[#5E5145] font-mono-code">SD_ROOT/mappings.json</span>
+            <span id="jsonLineCount" class="text-[11px] text-[#988A7A]">0 条映射</span>
+          </div>
+          <pre id="jsonCodePreview" class="rounded-2xl bg-[#27211C] text-[#F2E8D8] p-4 text-xs font-mono-code leading-relaxed overflow-x-auto border border-[#3E342C] shadow-inner"></pre>
+        </div>
+
+        <!-- V1.0 Offline Update Guide -->
+        <div class="rounded-2xl bg-[#FFFDF9] border border-[#E5DAC8] p-4">
+          <p class="text-xs font-semibold text-[#2A231E] mb-2 flex items-center gap-1.5">
+            <i data-lucide="info" class="w-3.5 h-3.5 text-[#C98E2B]"></i>
+            <span>V1.0 离线写入步骤</span>
+          </p>
+          <ol class="text-xs text-[#685B4F] space-y-1.5 list-decimal list-inside leading-relaxed">
+            <li>关闭声藏主机背面电源开关，取出 microSD 卡插入电脑。</li>
+            <li>将 MP3 文件放入 <span class="font-mono-code text-[#2A231E]">/music/</span> 目录（建议 44.1kHz · 128kbps CBR）。</li>
+            <li>下载下方 <span class="font-mono-code text-[#2A231E]">mappings.json</span> 覆盖至存储卡根目录。</li>
+            <li>安全弹出后插回主机并开机，即可放上唱片播放。</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-[#E5DAC8] bg-[#F7F1E6] flex items-center gap-3">
+        <button id="copyJsonBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium bg-[#FFFDF9] border border-[#D8CBB7] text-[#2A231E] hover:border-[#BBA98F] transition">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>复制 JSON</span>
+        </button>
+        <button id="downloadJsonBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium bg-[#D65A31] text-[#FFFDF9] hover:bg-[#BF4B25] transition shadow-xs">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>导出 mappings.json</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-20 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // SoundKeeper V1.0 — In-Memory State & Nostalgic Sample Data
+    // =========================================================================
+    const STORAGE_KEY = 'soundkeeper_studio_v1_state';
+
+    const LABEL_COLORS = [
+      { id: 'persimmon', name: '柿红', hex: '#D65A31', sleeve: '#F6E8DF', ink: '#6B2A14' },
+      { id: 'amber',     name: '琥珀黄', hex: '#C98E2B', sleeve: '#F6EEDB', ink: '#654510' },
+      { id: 'sage',      name: '松石绿', hex: '#477858', sleeve: '#E5EFE8', ink: '#1E402A' },
+      { id: 'slate',     name: '灰蓝',   hex: '#4D6B82', sleeve: '#E5EDF3', ink: '#1F3545' },
+      { id: 'burgundy',  name: '酒红',   hex: '#9B4249', sleeve: '#F3E5E6', ink: '#4E1A1E' },
+      { id: 'espresso',  name: '焦糖棕', hex: '#7C5A43', sleeve: '#EFE7DF', ink: '#3B281B' }
+    ];
+
+    const DEFAULT_STATE = {
+      tracks: [
+        { id: 't1', filename: 'rainy_afternoon_jazz.mp3', sizeMB: 3.8, duration: '04:08', bitrate: '128kbps CBR', sampleRate: '44.1kHz' },
+        { id: 't2', filename: 'kyoto_morning_guitar.mp3', sizeMB: 3.1, duration: '03:22', bitrate: '128kbps CBR', sampleRate: '44.1kHz' },
+        { id: 't3', filename: 'warm_vinyl_lullaby.mp3',   sizeMB: 4.2, duration: '04:35', bitrate: '128kbps CBR', sampleRate: '44.1kHz' },
+        { id: 't4', filename: 'old_radio_bossa_nova.mp3', sizeMB: 2.9, duration: '03:11', bitrate: '128kbps CBR', sampleRate: '44.1kHz' },
+        { id: 't5', filename: 'sunday_coffee_piano.mp3',  sizeMB: 3.5, duration: '03:49', bitrate: '128kbps CBR', sampleRate: '44.1kHz' }
+      ],
+      discs: [
+        { id: 'd1', catalogNo: 'NO.01', title: '雨后喫茶店 · 爵士钢琴', uid: '04A1B2C3D4E5F6', path: '/music/rainy_afternoon_jazz.mp3', colorId: 'persimmon' },
+        { id: 'd2', catalogNo: 'NO.02', title: '京都晨光 · 原声木吉他', uid: '04998877665544', path: '/music/kyoto_morning_guitar.mp3', colorId: 'sage' },
+        { id: 'd3', catalogNo: 'NO.03', title: '旧时光摇篮曲 · 黑胶版', uid: '047C3E8219AF20', path: '/music/warm_vinyl_lullaby.mp3',   colorId: 'amber' },
+        { id: 'd4', catalogNo: 'NO.04', title: '复古收音机 · 巴萨诺瓦', uid: '0451DE098B441C', path: '/music/old_radio_bossa_nova.mp3', colorId: 'slate' },
+        { id: 'd5', catalogNo: 'NO.05', title: '待补全曲目 · 示例异常', uid: '04F82A610C93B7', path: '/music/missing_demo_track.mp3', colorId: 'burgundy' }
+      ],
+      filter: 'all',
+      viewMode: 'grid',
+      search: '',
+      selectedColorId: 'persimmon',
+      // Simulated Hardware Playback State
+      hwState: 'READY', // READY | PLAYING | PAUSED | ERROR
+      activeDiscId: null
+    };
+
+    const SAMPLE_IMPORT_POOL = [
+      { filename: 'autumn_leaves_trio.mp3', sizeMB: 3.6, duration: '03:54' },
+      { filename: 'midnight_saxophone.mp3', sizeMB: 4.1, duration: '04:28' },
+      { filename: 'nostalgic_musicbox.mp3', sizeMB: 2.4, duration: '02:38' },
+      { filename: 'seaside_sunset_fm.mp3',  sizeMB: 3.9, duration: '04:16' }
+    ];
+    let sampleImportIdx = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.tracks) && Array.isArray(parsed.discs)) {
+            return { ...structuredClone(DEFAULT_STATE), tracks: parsed.tracks, discs: parsed.discs };
+          }
+        }
+      } catch (_) {}
+      return structuredClone(DEFAULT_STATE);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          tracks: state.tracks,
+          discs: state.discs
+        }));
+      } catch (_) {}
+    }
+
+    let state = loadState();
+
+    // =========================================================================
+    // Gentle Retro Web Audio Chime (for audition feedback)
+    // =========================================================================
+    let audioCtx = null;
+    function playWarmChime(type = 'play') {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const freqs = type === 'error' ? [260, 210] : type === 'scan' ? [523.25, 659.25] : [392.0, 493.88, 587.33];
+        freqs.forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type === 'error' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(f, now + i * 0.08);
+          gain.gain.setValueAtTime(0.001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.045, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.38);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.4);
+        });
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function normalizeUid(raw) {
+      return String(raw || '').replace(/[^0-9a-fA-F]/g, '').toUpperCase();
+    }
+
+    function formatUidSpaced(uid) {
+      const clean = normalizeUid(uid);
+      return clean.replace(/(.{2})/g, '$1 ').trim();
+    }
+
+    function generateRandomNtagUid() {
+      const hex = '0123456789ABCDEF';
+      let uid = '04'; // NXP NTAG213 manufacturer byte
+      for (let i = 0; i < 12; i++) {
+        uid += hex[Math.floor(Math.random() * 16)];
+      }
+      return uid;
+    }
+
+    function getTrackByPath(path) {
+      return state.tracks.find(t => `/music/${t.filename}` === path);
+    }
+
+    function getDiscsUsingTrack(filename) {
+      return state.discs.filter(d => d.path === `/music/${filename}`);
+    }
+
+    function getColorMeta(colorId) {
+      return LABEL_COLORS.find(c => c.id === colorId) || LABEL_COLORS[0];
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, variant = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const styles = {
+        info:    'bg-[#2A231E] text-[#FCF9F3] border-[#453A32]',
+        success: 'bg-[#2E4F39] text-[#F5FBF7] border-[#477858]',
+        warn:    'bg-[#8A5D16] text-[#FFFDF7] border-[#C98E2B]',
+        error:   'bg-[#8B2B23] text-[#FFF9F8] border-[#BE3E34]'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border shadow-lg transition-all duration-300 translate-y-1 opacity-0 ${styles[variant] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-1', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-1');
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg, 'success');
+        }).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(successMsg, 'success');
+      } catch (_) {
+        showToast('复制失败，请手动选中复制', 'error');
+      }
+    }
+
+    function buildMappingsObject() {
+      const obj = {};
+      state.discs.forEach(d => {
+        const clean = normalizeUid(d.uid);
+        if (clean) obj[clean] = d.path;
+      });
+      return obj;
+    }
+
+    // =========================================================================
+    // Rendering
+    // =========================================================================
+    function renderAll() {
+      renderStats();
+      renderDiscs();
+      renderTrackLibrary();
+      renderHardwareBar();
+      lucide.createIcons();
+    }
+
+    function renderStats() {
+      const boundCount = state.discs.length;
+      const trackCount = state.tracks.length;
+      const totalSize = state.tracks.reduce((acc, t) => acc + (Number(t.sizeMB) || 0), 0);
+      const missingCount = state.discs.filter(d => !getTrackByPath(d.path)).length;
+
+      document.getElementById('statBoundCount').textContent = String(boundCount);
+      document.getElementById('statTrackCount').textContent = String(trackCount);
+      document.getElementById('statTrackSize').textContent = `首 · ${totalSize.toFixed(1)} MB`;
+      document.getElementById('libraryCountBadge').textContent = String(trackCount);
+
+      const healthBadge = document.getElementById('statHealthBadge');
+      const healthSub = document.getElementById('statHealthSub');
+      const healthWrap = document.getElementById('statHealthIconWrap');
+
+      if (missingCount === 0) {
+        healthBadge.className = 'inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-[#477858]';
+        healthBadge.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>全部有效</span>`;
+        healthSub.textContent = 'UID 规范化 · 所有音频路径完整';
+        healthWrap.className = 'w-10 h-10 rounded-xl bg-[#E7F0EA] text-[#477858] flex items-center justify-center border border-[#CBE0D2]';
+        healthWrap.innerHTML = `<i data-lucide="shield-check" class="w-5 h-5"></i>`;
+      } else {
+        healthBadge.className = 'inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-[#BE3E34]';
+        healthBadge.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4"></i><span>${missingCount} 张曲目缺失</span>`;
+        healthSub.textContent = '仅缺失条目不可用，请重新指定 MP3';
+        healthWrap.className = 'w-10 h-10 rounded-xl bg-[#F9E7E5] text-[#BE3E34] flex items-center justify-center border border-[#EBC6C2]';
+        healthWrap.innerHTML = `<i data-lucide="file-warning" class="w-5 h-5"></i>`;
+      }
+    }
+
+    function renderDiscs() {
+      const container = document.getElementById('discCollection');
+      const q = state.search.trim().toLowerCase();
+
+      const filtered = state.discs.filter(d => {
+        const valid = Boolean(getTrackByPath(d.path));
+        if (state.filter === 'valid' && !valid) return false;
+        if (state.filter === 'issue' && valid) return false;
+        if (!q) return true;
+        return (
+          d.title.toLowerCase().includes(q) ||
+          d.uid.toLowerCase().includes(q) ||
+          d.path.toLowerCase().includes(q) ||
+          d.catalogNo.toLowerCase().includes(q)
+        );
+      });
+
+      if (state.viewMode === 'grid') {
+        container.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+      } else {
+        container.className = 'flex flex-col gap-3';
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full warm-card rounded-2xl p-10 text-center">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-[#EFE7D9] text-[#988A7A] flex items-center justify-center mb-3">
+              <i data-lucide="disc-3" class="w-6 h-6"></i>
+            </div>
+            <p class="font-serif-editorial text-base font-semibold text-[#2A231E]">暂无符合条件的实体唱片</p>
+            <p class="text-xs text-[#8B7D6D] mt-1">试试切换筛选条件，或点击右上角「新建唱片绑定」录入新的 NFC 标签。</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(disc => {
+        const track = getTrackByPath(disc.path);
+        const isValid = Boolean(track);
+        const color = getColorMeta(disc.colorId);
+        const isPlaying = state.activeDiscId === disc.id && state.hwState === 'PLAYING';
+        const isPaused = state.activeDiscId === disc.id && state.hwState === 'PAUSED';
+
+        if (state.viewMode === 'list') {
+          return `
+            <article data-disc-id="${disc.id}" class="disc-card warm-card rounded-2xl p-3.5 sm:px-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 ${isPlaying ? 'is-playing ring-1 ring-[#D65A31]/40' : ''}">
+              <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                <div class="w-11 h-11 rounded-full shrink-0 flex items-center justify-center shadow-sm" style="background: radial-gradient(circle, ${color.hex} 0 8px, #25211E 8.5px 100%);">
+                  <div class="w-2 h-2 rounded-full bg-[#F5EFE4]"></div>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-[#EFE7D8] text-[#7A6C5E]">${escapeHtml(disc.catalogNo)}</span>
+                    <h3 class="font-serif-editorial text-sm sm:text-base font-semibold text-[#2A231E] truncate">${escapeHtml(disc.title)}</h3>
+                    ${!isValid ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F9E7E5] text-[#BE3E34] shrink-0">文件缺失</span>' : ''}
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-code">
+                    <span class="text-[#685B4F]">UID: ${escapeHtml(formatUidSpaced(disc.uid))}</span>
+                    <span class="${isValid ? 'text-[#477858]' : 'text-[#BE3E34]'} truncate">${escapeHtml(disc.path)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-action="preview" data-id="${disc.id}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1 ${isPlaying ? 'bg-[#D65A31] text-white' : 'bg-[#EDE5D7] text-[#3A3028] hover:bg-[#E4DAC7]'} transition">
+                  <i data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
+                  <span>${isPlaying ? '暂停' : isPaused ? '继续' : '试听'}</span>
+                </button>
+                <button data-action="edit" data-id="${disc.id}" type="button" class="p-1.5 rounded-lg text-[#7A6C5E] hover:bg-[#EDE5D7] hover:text-[#2A231E] transition" title="编辑绑定">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-action="delete" data-id="${disc.id}" type="button" class="p-1.5 rounded-lg text-[#7A6C5E] hover:bg-[#F9E7E5] hover:text-[#BE3E34] transition" title="解除绑定">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </article>
+          `;
+        }
+
+        // Default Grid Vinyl Card
+        return `
+          <article data-disc-id="${disc.id}" class="disc-card warm-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 relative overflow-hidden ${isPlaying ? 'is-playing ring-1 ring-[#D65A31]/45' : ''}">
+            <!-- Top Row: Vinyl Visual + Meta -->
+            <div class="flex items-start gap-4">
+              <div class="vinyl-stage">
+                <div class="vinyl-sleeve" style="background-color: ${color.sleeve};">
+                  <span class="text-[9px] font-mono-code font-semibold tracking-widest opacity-75" style="color: ${color.ink};">${escapeHtml(disc.catalogNo)}</span>
+                  <div class="space-y-1">
+                    <div class="h-[2px] w-7 rounded-full opacity-40" style="background-color: ${color.ink};"></div>
+                    <p class="text-[10px] font-serif-editorial font-semibold leading-tight line-clamp-2" style="color: ${color.ink};">${escapeHtml(disc.title)}</p>
+                  </div>
+                </div>
+                <div class="vinyl-disc">
+                  <div class="vinyl-disc-rotor w-full h-full flex items-center justify-center">
+                    <div class="vinyl-label" style="background-color: ${color.hex};">
+                      <div class="vinyl-spindle"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="min-w-0 flex-1 pt-0.5">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-serif-editorial text-base font-semibold text-[#2A231E] leading-snug line-clamp-2">${escapeHtml(disc.title)}</h3>
+                </div>
+
+                <!-- File Path Pill -->
+                <div class="mt-2 flex items-center gap-1.5">
+                  ${isValid
+                    ? `<span class="w-1.5 h-1.5 rounded-full bg-[#477858] shrink-0"></span>
+                       <span class="text-xs font-mono-code text-[#5C4F43] truncate" title="${escapeHtml(disc.path)}">${escapeHtml(disc.path)}</span>`
+                    : `<span class="w-1.5 h-1.5 rounded-full bg-[#BE3E34] shrink-0"></span>
+                       <span class="text-xs font-mono-code text-[#BE3E34] truncate" title="曲库中未找到此文件">${escapeHtml(disc.path)} (缺失)</span>`
+                  }
+                </div>
+
+                <!-- Spec / Duration -->
+                <div class="mt-1.5 flex items-center gap-2 text-[11px] text-[#948676]">
+                  ${isValid
+                    ? `<span>${escapeHtml(track.duration)}</span><span>·</span><span>${track.sizeMB} MB</span><span>·</span><span>${escapeHtml(track.bitrate)}</span>`
+                    : `<span class="text-[#BE3E34]">请拖拽右侧 MP3 至此卡片替换</span>`
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- UID Bar + Action Buttons -->
+            <div class="pt-3 border-t border-[#EAE1D1] flex items-center justify-between gap-2">
+              <button data-action="copy-uid" data-uid="${escapeHtml(disc.uid)}" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F1EADF] hover:bg-[#E8DEC9] text-[11px] font-mono-code text-[#4D4238] transition" title="点击复制完整 UID">
+                <i data-lucide="nfc" class="w-3 h-3 text-[#C98E2B]"></i>
+                <span>${escapeHtml(formatUidSpaced(disc.uid))}</span>
+              </button>
+
+              <div class="flex items-center gap-1">
+                <button data-action="preview" data-id="${disc.id}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1 ${isPlaying ? 'bg-[#D65A31] text-white' : 'bg-[#EDE5D7] text-[#3A3028] hover:bg-[#E2D8C6]'} transition">
+                  <i data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
+                  <span>${isPlaying ? '暂停' : isPaused ? '继续' : '试听'}</span>
+                </button>
+                <button data-action="edit" data-id="${disc.id}" type="button" class="p-1.5 rounded-lg text-[#7A6C5E] hover:bg-[#EDE5D7] hover:text-[#2A231E] transition" title="编辑绑定">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-action="delete" data-id="${disc.id}" type="button" class="p-1.5 rounded-lg text-[#7A6C5E] hover:bg-[#F9E7E5] hover:text-[#BE3E34] transition" title="解除绑定">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Attach drag-over / drop on disc cards for quick track swapping
+      container.querySelectorAll('.disc-card').forEach(card => {
+        card.addEventListener('dragover', e => {
+          e.preventDefault();
+          card.classList.add('drop-active');
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drop-active');
+        });
+        card.addEventListener('drop', e => {
+          e.preventDefault();
+          card.classList.remove('drop-active');
+          const trackFilename = e.dataTransfer.getData('text/soundkeeper-track');
+          if (!trackFilename) return;
+          const discId = card.dataset.discId;
+          const disc = state.discs.find(d => d.id === discId);
+          if (disc) {
+            disc.path = `/music/${trackFilename}`;
+            saveState();
+            renderAll();
+            showToast(`已将「${disc.title}」切换为 ${trackFilename}`, 'success');
+          }
+        });
+      });
+    }
+
+    function renderTrackLibrary() {
+      const list = document.getElementById('trackLibraryList');
+      if (state.tracks.length === 0) {
+        list.innerHTML = `
+          <div class="rounded-xl bg-[#F4EDE0] p-6 text-center text-xs text-[#8B7D6D]">
+            /music/ 目录为空，请拖入或选择 MP3 文件
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.tracks.map(track => {
+        const boundDiscs = getDiscsUsingTrack(track.filename);
+        const isBound = boundDiscs.length > 0;
+        return `
+          <div draggable="true" data-track-filename="${escapeHtml(track.filename)}" class="track-item group rounded-xl bg-[#FFFDF9] border border-[#E5DAC8] hover:border-[#C9BBA4] p-3 flex items-center justify-between gap-2.5 cursor-grab active:cursor-grabbing transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg ${isBound ? 'bg-[#E7F0EA] text-[#477858]' : 'bg-[#F3ECE0] text-[#988A7A]'} flex items-center justify-center shrink-0">
+                <i data-lucide="file-audio" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-mono-code font-medium text-[#2A231E] truncate" title="${escapeHtml(track.filename)}">${escapeHtml(track.filename)}</p>
+                <div class="mt-0.5 flex items-center gap-2 text-[10px] text-[#8E7F6F]">
+                  <span>${track.sizeMB} MB</span>
+                  <span>·</span>
+                  <span class="${isBound ? 'text-[#477858] font-medium' : 'text-[#C98E2B]'}">
+                    ${isBound ? `已绑定 ${boundDiscs.length} 张唱片` : '未绑定唱片'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-track-action="quick-bind" data-filename="${escapeHtml(track.filename)}" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-[#F3ECE0] text-[#5C4F43] hover:bg-[#D65A31] hover:text-white transition" title="为此音频新建唱片 UID 绑定">
+                绑定 UID
+              </button>
+              <button data-track-action="remove" data-id="${track.id}" type="button" class="p-1.5 rounded-lg text-[#988A7A] hover:bg-[#F9E7E5] hover:text-[#BE3E34] transition" title="从模拟曲库移除">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.track-item').forEach(item => {
+        item.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/soundkeeper-track', item.dataset.trackFilename);
+          item.classList.add('opacity-60');
+        });
+        item.addEventListener('dragend', () => {
+          item.classList.remove('opacity-60');
+        });
+      });
+    }
+
+    function renderHardwareBar() {
+      const dot = document.getElementById('hwLedDot');
+      const label = document.getElementById('hwStateLabel');
+      const title = document.getElementById('hwNowPlayingTitle');
+      const sub = document.getElementById('hwNowPlayingSub');
+      const playPauseBtn = document.getElementById('hwPlayPauseBtn');
+      const playPauseIcon = document.getElementById('hwPlayPauseIcon');
+      const stopBtn = document.getElementById('hwStopBtn');
+
+      const disc = state.discs.find(d => d.id === state.activeDiscId);
+
+      dot.className = 'led-dot';
+      if (state.hwState === 'PLAYING' && disc) {
+        dot.classList.add('led-playing');
+        label.textContent = 'PLAYING';
+        title.textContent = `正在播放：${disc.title}`;
+        sub.textContent = `LED 暗绿常亮 · UID ${formatUidSpaced(disc.uid)} → ${disc.path}`;
+        playPauseBtn.disabled = false;
+        stopBtn.disabled = false;
+        playPauseIcon.setAttribute('data-lucide', 'pause');
+      } else if (state.hwState === 'PAUSED' && disc) {
+        dot.classList.add('led-paused');
+        label.textContent = 'PAUSED';
+        title.textContent = `已暂停：${disc.title}`;
+        sub.textContent = `LED 暗黄常亮 · 短按实体按键可断点继续`;
+        playPauseBtn.disabled = false;
+        stopBtn.disabled = false;
+        playPauseIcon.setAttribute('data-lucide', 'play');
+      } else if (state.hwState === 'ERROR' && disc) {
+        dot.classList.add('led-error');
+        label.textContent = 'WARN';
+        title.textContent = `无法读取音频：${disc.title}`;
+        sub.textContent = `LED 红灯短闪两次 · ${disc.path} 不存在`;
+        playPauseBtn.disabled = true;
+        stopBtn.disabled = false;
+        playPauseIcon.setAttribute('data-lucide', 'play');
+      } else {
+        dot.classList.add('led-ready');
+        label.textContent = 'READY';
+        title.textContent = '等待放置黑胶唱片 · 点击任意卡片试听';
+        sub.textContent = 'LED 暗白常亮 · 13.56MHz RC522 就绪';
+        playPauseBtn.disabled = true;
+        stopBtn.disabled = true;
+        playPauseIcon.setAttribute('data-lucide', 'play');
+      }
+    }
+
+    // =========================================================================
+    // Modal: Bind / Edit Disc
+    // =========================================================================
+    function renderColorPicker() {
+      const wrap = document.getElementById('colorPalettePicker');
+      wrap.innerHTML = LABEL_COLORS.map(c => {
+        const active = state.selectedColorId === c.id;
+        return `
+          <button type="button" data-color-id="${c.id}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs border transition ${active ? 'border-[#2A231E] bg-[#FFFDF9] font-semibold shadow-xs' : 'border-[#E2D7C5] bg-[#F7F1E6] text-[#685B4F] hover:border-[#BBA98F]'}">
+            <span class="w-3.5 h-3.5 rounded-full shadow-inner" style="background-color: ${c.hex};"></span>
+            <span>${c.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function populateTrackSelect(selectedPath = '') {
+      const sel = document.getElementById('trackSelect');
+      if (state.tracks.length === 0) {
+        sel.innerHTML = `<option value="">请先在右侧导入至少一个 MP3 文件</option>`;
+        return;
+      }
+      const options = state.tracks.map(t => {
+        const full = `/music/${t.filename}`;
+        return `<option value="${escapeHtml(full)}" ${full === selectedPath ? 'selected' : ''}>/music/${escapeHtml(t.filename)} (${t.sizeMB} MB)</option>`;
+      });
+      if (selectedPath && !getTrackByPath(selectedPath)) {
+        options.unshift(`<option value="${escapeHtml(selectedPath)}" selected>${escapeHtml(selectedPath)} (当前缺失)</option>`);
+      }
+      sel.innerHTML = options.join('');
+    }
+
+    function openBindModal({ editDisc = null, presetTrackFilename = '' } = {}) {
+      const modal = document.getElementById('bindModal');
+      const titleEl = document.getElementById('bindModalTitle');
+      const editIdInput = document.getElementById('editingDiscId');
+      const uidInput = document.getElementById('uidInput');
+      const discTitleInput = document.getElementById('discTitleInput');
+
+      if (editDisc) {
+        titleEl.textContent = `编辑唱片绑定 · ${editDisc.catalogNo}`;
+        editIdInput.value = editDisc.id;
+        uidInput.value = editDisc.uid;
+        discTitleInput.value = editDisc.title;
+        state.selectedColorId = editDisc.colorId || 'persimmon';
+        populateTrackSelect(editDisc.path);
+      } else {
+        titleEl.textContent = '新建唱片绑定';
+        editIdInput.value = '';
+        uidInput.value = '';
+        discTitleInput.value = presetTrackFilename
+          ? presetTrackFilename.replace(/\.mp3$/i, '').replace(/[_-]+/g, ' ')
+          : '';
+        state.selectedColorId = LABEL_COLORS[state.discs.length % LABEL_COLORS.length].id;
+        populateTrackSelect(presetTrackFilename ? `/music/${presetTrackFilename}` : '');
+      }
+
+      renderColorPicker();
+      validateUidLive();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+      setTimeout(() => uidInput.focus(), 60);
+    }
+
+    function closeBindModal() {
+      const modal = document.getElementById('bindModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function validateUidLive() {
+      const uidInput = document.getElementById('uidInput');
+      const msgEl = document.getElementById('uidValidationMsg');
+      const editingId = document.getElementById('editingDiscId').value;
+      const clean = normalizeUid(uidInput.value);
+
+      if (!clean) {
+        msgEl.className = 'mt-1 text-[11px] text-[#8E7F6F]';
+        msgEl.textContent = '自动统一为大写无空格格式，系统将校验 UID 唯一性。';
+        return true;
+      }
+
+      const conflict = state.discs.find(d => normalizeUid(d.uid) === clean && d.id !== editingId);
+      if (conflict) {
+        msgEl.className = 'mt-1 text-[11px] text-[#BE3E34] font-medium';
+        msgEl.textContent = `UID 冲突：已被「${conflict.title}」(${conflict.catalogNo}) 占用，每张唱片仅允许唯一绑定。`;
+        return false;
+      }
+
+      if (clean.length < 8) {
+        msgEl.className = 'mt-1 text-[11px] text-[#C98E2B]';
+        msgEl.textContent = `当前长度 ${clean.length} 位（NTAG213 标准通常为 14 位十六进制，如 04A1B2C3D4E5F6）。`;
+        return true;
+      }
+
+      msgEl.className = 'mt-1 text-[11px] text-[#477858]';
+      msgEl.textContent = `格式有效 · 规范化 UID：${formatUidSpaced(clean)}`;
+      return true;
+    }
+
+    // =========================================================================
+    // Drawer: mappings.json Preview & Export
+    // =========================================================================
+    function openJsonDrawer() {
+      const drawer = document.getElementById('jsonDrawer');
+      const mappings = buildMappingsObject();
+      const jsonStr = JSON.stringify(mappings, null, 2);
+      const missingCount = state.discs.filter(d => !getTrackByPath(d.path)).length;
+
+      document.getElementById('jsonCodePreview').textContent = jsonStr;
+      document.getElementById('jsonLineCount').textContent = `${Object.keys(mappings).length} 条映射`;
+
+      document.getElementById('jsonChecklist').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[#5C4F43]">JSON 语法与结构校验</span>
+          <span class="font-medium text-[#477858]">通过</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-[#5C4F43]">UID 大小写规范与唯一性</span>
+          <span class="font-medium text-[#477858]">全部唯一大写</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-[#5C4F43]">/music/ 音频路径存在性</span>
+          <span class="font-medium ${missingCount === 0 ? 'text-[#477858]' : 'text-[#BE3E34]'}">
+            ${missingCount === 0 ? '全部匹配' : `${missingCount} 条路径缺失`}
+          </span>
+        </div>
+      `;
+
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeJsonDrawer() {
+      const drawer = document.getElementById('jsonDrawer');
+      drawer.classList.add('hidden');
+      drawer.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // File Import Handling (Frontend Shell)
+    // =========================================================================
+    function ingestFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      let added = 0;
+      let skipped = 0;
+
+      files.forEach(file => {
+        const lower = file.name.toLowerCase();
+        if (!lower.endsWith('.mp3')) {
+          skipped++;
+          return;
+        }
+        const safeName = file.name.replace(/\s+/g, '_');
+        if (state.tracks.some(t => t.filename.toLowerCase() === safeName.toLowerCase())) {
+          skipped++;
+          return;
+        }
+        const sizeMB = Math.max(0.2, +(file.size / (1024 * 1024)).toFixed(1));
+        const estSec = Math.max(30, Math.round((sizeMB * 1024 * 8) / 128));
+        const mins = String(Math.floor(estSec / 60)).padStart(2, '0');
+        const secs = String(estSec % 60).padStart(2, '0');
+        state.tracks.unshift({
+          id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          filename: safeName,
+          sizeMB,
+          duration: `${mins}:${secs}`,
+          bitrate: '128kbps CBR',
+          sampleRate: '44.1kHz'
+        });
+        added++;
+      });
+
+      if (added > 0) {
+        saveState();
+        renderAll();
+        showToast(`已模拟导入 ${added} 首 MP3 至 /music/ 曲库`, 'success');
+      }
+      if (skipped > 0) {
+        showToast(`已忽略 ${skipped} 个非 MP3 或同名文件`, 'warn');
+      }
+    }
+
+    // =========================================================================
+    // Event Wiring
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+
+      // Header Actions
+      document.getElementById('openBindModalBtn').addEventListener('click', () => openBindModal());
+      document.getElementById('openJsonBtn').addEventListener('click', openJsonDrawer);
+      document.getElementById('sdStatusBtn').addEventListener('click', () => {
+        showToast('当前为前端交互演示模式，导出 mappings.json 后可手动放入 microSD 卡根目录', 'info');
+      });
+
+      // Filter Tabs
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll('.filter-tab').forEach(b => {
+            const active = b.dataset.filter === state.filter;
+            b.className = `filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition ${active ? 'bg-[#FFFDF9] text-[#2A231E] shadow-xs' : 'text-[#685B4F] hover:text-[#2A231E]'}`;
+          });
+          renderDiscs();
+          lucide.createIcons();
+        });
+      });
+
+      // Search Input
+      document.getElementById('searchInput').addEventListener('input', e => {
+        state.search = e.target.value;
+        renderDiscs();
+        lucide.createIcons();
+      });
+
+      // View Mode Switch
+      document.getElementById('viewGridBtn').addEventListener('click', () => {
+        state.viewMode = 'grid';
+        document.getElementById('viewGridBtn').className = 'p-1.5 rounded-lg bg-[#FFFDF9] text-[#2A231E] shadow-xs transition';
+        document.getElementById('viewListBtn').className = 'p-1.5 rounded-lg text-[#7A6C5E] hover:text-[#2A231E] transition';
+        renderDiscs();
+        lucide.createIcons();
+      });
+      document.getElementById('viewListBtn').addEventListener('click', () => {
+        state.viewMode = 'list';
+        document.getElementById('viewListBtn').className = 'p-1.5 rounded-lg bg-[#FFFDF9] text-[#2A231E] shadow-xs transition';
+        document.getElementById('viewGridBtn').className = 'p-1.5 rounded-lg text-[#7A6C5E] hover:text-[#2A231E] transition';
+        renderDiscs();
+        lucide.createIcons();
+      });
+
+      // Delegated Actions on Disc Cards
+      document.getElementById('discCollection').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === 'copy-uid') {
+          copyText(btn.dataset.uid, `已复制 UID：${btn.dataset.uid}`);
+          return;
+        }
+
+        const id = btn.dataset.id;
+        const disc = state.discs.find(d => d.id === id);
+        if (!disc) return;
+
+        if (action === 'preview') {
+          const valid = Boolean(getTrackByPath(disc.path));
+          if (!valid) {
+            state.activeDiscId = disc.id;
+            state.hwState = 'ERROR';
+            playWarmChime('error');
+            renderAll();
+            showToast('该唱片对应的 MP3 文件缺失（主机红灯短闪两次）', 'error');
+            return;
+          }
+          if (state.activeDiscId === disc.id && state.hwState === 'PLAYING') {
+            state.hwState = 'PAUSED';
+          } else {
+            state.activeDiscId = disc.id;
+            state.hwState = 'PLAYING';
+            playWarmChime('play');
+          }
+          renderAll();
+        } else if (action === 'edit') {
+          openBindModal({ editDisc: disc });
+        } else if (action === 'delete') {
+          state.discs = state.discs.filter(d => d.id !== id);
+          if (state.activeDiscId === id) {
+            state.activeDiscId = null;
+            state.hwState = 'READY';
+          }
+          saveState();
+          renderAll();
+          showToast(`已解除「${disc.title}」的 UID 绑定`, 'info');
+        }
+      });
+
+      // Delegated Actions on Track Library
+      document.getElementById('trackLibraryList').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-track-action]');
+        if (!btn) return;
+        const act = btn.dataset.trackAction;
+
+        if (act === 'quick-bind') {
+          openBindModal({ presetTrackFilename: btn.dataset.filename });
+        } else if (act === 'remove') {
+          const id = btn.dataset.id;
+          const track = state.tracks.find(t => t.id === id);
+          if (!track) return;
+          const usedBy = getDiscsUsingTrack(track.filename).length;
+          state.tracks = state.tracks.filter(t => t.id !== id);
+          saveState();
+          renderAll();
+          if (usedBy > 0) {
+            showToast(`已移除 ${track.filename}，${usedBy} 张关联唱片已标记为缺失`, 'warn');
+          } else {
+            showToast(`已从模拟曲库移除 ${track.filename}`, 'info');
+          }
+        }
+      });
+
+      // MP3 Dropzone & Buttons
+      const dropzone = document.getElementById('mp3Dropzone');
+      const fileInput = document.getElementById('mp3FileInput');
+
+      document.getElementById('browseMp3Btn').addEventListener('click', e => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+
+      dropzone.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', e => {
+        ingestFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      dropzone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropzone.classList.add('drop-active');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drop-active'));
+      dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropzone.classList.remove('drop-active');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          ingestFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Sample MP3 Quick Import
+      document.getElementById('addSampleMp3Btn').addEventListener('click', e => {
+        e.stopPropagation();
+        const item = SAMPLE_IMPORT_POOL[sampleImportIdx % SAMPLE_IMPORT_POOL.length];
+        sampleImportIdx++;
+        const suffix = state.tracks.some(t => t.filename === item.filename) ? `_${Date.now().toString().slice(-3)}` : '';
+        const finalName = suffix ? item.filename.replace('.mp3', `${suffix}.mp3`) : item.filename;
+        state.tracks.unshift({
+          id: 't_' + Date.now(),
+          filename: finalName,
+          sizeMB: item.sizeMB,
+          duration: item.duration,
+          bitrate: '128kbps CBR',
+          sampleRate: '44.1kHz'
+        });
+        saveState();
+        renderAll();
+        showToast(`已模拟导入 ${finalName}`, 'success');
+      });
+
+      // Reset Demo Data
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        state = structuredClone(DEFAULT_STATE);
+        saveState();
+        renderAll();
+        showToast('已恢复初始复古示例曲库与唱片配置', 'info');
+      });
+
+      // Bottom Hardware Simulation Controls
+      document.getElementById('hwPlayPauseBtn').addEventListener('click', () => {
+        if (!state.activeDiscId) return;
+        if (state.hwState === 'PLAYING') {
+          state.hwState = 'PAUSED';
+        } else if (state.hwState === 'PAUSED') {
+          state.hwState = 'PLAYING';
+          playWarmChime('play');
+        }
+        renderAll();
+      });
+
+      document.getElementById('hwStopBtn').addEventListener('click', () => {
+        state.activeDiscId = null;
+        state.hwState = 'READY';
+        renderAll();
+      });
+
+      // Bind Modal Events
+      document.getElementById('closeBindModalBtn').addEventListener('click', closeBindModal);
+      document.getElementById('cancelBindBtn').addEventListener('click', closeBindModal);
+      document.getElementById('bindModal').addEventListener('click', e => {
+        if (e.target.id === 'bindModal') closeBindModal();
+      });
+
+      document.getElementById('uidInput').addEventListener('input', validateUidLive);
+
+      document.getElementById('simulateScanBtn').addEventListener('click', () => {
+        const uidInput = document.getElementById('uidInput');
+        let freshUid = generateRandomNtagUid();
+        while (state.discs.some(d => normalizeUid(d.uid) === freshUid)) {
+          freshUid = generateRandomNtagUid();
+        }
+        uidInput.value = freshUid;
+        uidInput.classList.remove('nfc-scanning');
+        void uidInput.offsetWidth;
+        uidInput.classList.add('nfc-scanning');
+        playWarmChime('scan');
+        validateUidLive();
+        showToast(`已读取模拟 NFC 标签：${formatUidSpaced(freshUid)}`, 'success');
+      });
+
+      document.getElementById('colorPalettePicker').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-color-id]');
+        if (!btn) return;
+        state.selectedColorId = btn.dataset.colorId;
+        renderColorPicker();
+      });
+
+      document.getElementById('bindForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!validateUidLive()) {
+          showToast('UID 已存在冲突，请更换标签或修改 UID', 'error');
+          return;
+        }
+        const editingId = document.getElementById('editingDiscId').value;
+        const cleanUid = normalizeUid(document.getElementById('uidInput').value);
+        const path = document.getElementById('trackSelect').value;
+        const rawTitle = document.getElementById('discTitleInput').value.trim();
+
+        if (!cleanUid || !path) {
+          showToast('请填写 UID 并选择对应的 MP3 文件', 'warn');
+          return;
+        }
+
+        const fallbackTitle = path.replace('/music/', '').replace(/\.mp3$/i, '');
+        const title = rawTitle || fallbackTitle;
+
+        if (editingId) {
+          const disc = state.discs.find(d => d.id === editingId);
+          if (disc) {
+            disc.uid = cleanUid;
+            disc.path = path;
+            disc.title = title;
+            disc.colorId = state.selectedColorId;
+          }
+          showToast(`已更新「${title}」的唱片绑定`, 'success');
+        } else {
+          const nextNum = String(state.discs.length + 1).padStart(2, '0');
+          state.discs.unshift({
+            id: 'd_' + Date.now(),
+            catalogNo: `NO.${nextNum}`,
+            title,
+            uid: cleanUid,
+            path,
+            colorId: state.selectedColorId
+          });
+          showToast(`已创建新唱片「${title}」并绑定 UID`, 'success');
+        }
+
+        saveState();
+        closeBindModal();
+        renderAll();
+      });
+
+      // JSON Drawer Events
+      document.getElementById('closeJsonDrawerBtn').addEventListener('click', closeJsonDrawer);
+      document.getElementById('jsonDrawer').addEventListener('click', e => {
+        if (e.target.id === 'jsonDrawer') closeJsonDrawer();
+      });
+
+      document.getElementById('copyJsonBtn').addEventListener('click', () => {
+        const jsonStr = JSON.stringify(buildMappingsObject(), null, 2);
+        copyText(jsonStr, '已复制 mappings.json 内容');
+      });
+
+      document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+        const jsonStr = JSON.stringify(buildMappingsObject(), null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'mappings.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+        showToast('已导出 mappings.json 文件', 'success');
+      });
+    });
+  </script>
+</body>
+</html>

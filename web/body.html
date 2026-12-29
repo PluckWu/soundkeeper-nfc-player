@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>记忆刻录 · SoundKeeper</title>
+<style>
+/* ORIGINAL */
+main,header,footer{position:relative;max-width:1100px;margin:auto;padding:0 20px}header,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{height:76px}h1,h2,h3,p{margin:0}h1{font-size:24px;font-weight:500}h1 span{font-size:20px;color:#ad4928}
+h2{font-size:21px}h3{font-size:16px;overflow-wrap:anywhere}p,small,code{color:#685b4f;line-height:1.65;font-size:13px;overflow-wrap:anywhere}
+button,input,select{font:inherit;font-size:14px;color:inherit;border:1px solid #d9cbb8;background:#fffdf9;border-radius:10px;padding:10px 13px;max-width:100%}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.primary{background:#c54c25;color:white;border-color:#c54c25}button:hover{border-color:#b44722}
+input,select{width:100%;margin:6px 0 12px}button:active{transform:scale(.98)}
+.right{margin-left:auto}.warm-card,dialog{border-radius:18px;padding:18px}main{padding-bottom:126px}
+#disks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}article{display:flex;align-items:center;gap:16px;min-width:0}
+.meta{flex:1;min-width:0}.meta code{font-size:11px}.meta h3{margin:4px 0}.meta button{margin-top:8px;padding:6px 10px;font-size:12px}
+article.active{border-color:#c54c25}.vinyl-sleeve{font:italic 34px Georgia;line-height:1.2} .visual{width:112px;height:82px;position:relative;flex-shrink:0}
+.vinyl-sleeve small{font:10px monospace;letter-spacing:1px;color:inherit}.bar{margin:25px 0 14px}.file{border-top:1px solid #e5dccc;padding:14px 0}.file:first-child{border:0}.file button{padding:7px 10px}
+dialog{background:#fcf9f3;border:1px solid #d8cbb7;color:inherit;width:min(400px,91vw);max-height:88dvh}dialog::backdrop{background:#30251d66;backdrop-filter:blur(4px)}
+dialog h2,dialog p{margin-bottom:12px}dialog label{font-size:13px}
+#bottom{position:fixed;bottom:0;width:100%;background:#29231f;color:#fffaf2;padding:16px 0 calc(16px + env(safe-area-inset-bottom));z-index:5}
+footer p,footer small{color:#eadccc}footer button{background:#443932;border-color:#786655}footer h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#link{color:#477858;font-size:13px}#notice,#why{color:#a23328}#results button{display:block;width:100%;text-align:left;margin:6px 0}#box[aria-busy=true]{opacity:.55;pointer-events:none}
+@media(max-width:975px){#disks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#disks{grid-template-columns:1fr;gap:10px}main,header,footer{padding-left:14px;padding-right:14px}header{height:64px;gap:7px}h1{font-size:20px}h1 span{font-size:16px}.warm-card{padding:14px}header button{padding:8px}input,select{font-size:16px}.file{gap:5px}.bar{gap:7px}.bar button{font-size:13px;padding:9px}#link{font-size:12px}}
+</style></head>
+<body>
+<header><!-- LOGO --><h1 class="font-serif-editorial">记忆刻录 <span class="font-brand-latin">SoundKeeper</span></h1><button class="right" onclick="openNet()">设备设置</button></header>
+<main>
+<section class="warm-card row"><div class="meta"><strong id="link">正在连接…</strong><p id="summary"></p><p id="notice" role="status"></p></div><button hidden id="claim" class="primary" onclick="claim()">接管点歌</button></section>
+<div id="box" aria-busy="true">
+<div class="row bar"><h2 class="font-serif-editorial">实体唱片</h2><button class="right" id="scan" onclick="act('scan',{on:+!s.scan})">读 UID</button></div>
+<p id="read"></p><section id="disks"></section>
+<div class="row bar"><h2 class="font-serif-editorial">音频库</h2><button class="right" onclick="choose('recordings')">上传录音</button><button class="primary" onclick="choose('music')">＋ 上传歌曲</button></div>
+<input id="file" type="file" accept=".mp3,audio/mpeg" hidden><section class="warm-card"><p id="progress"></p><div id="files"></div><p>支持 44.1 / 48 kHz MP3，单个文件最大 32 MB。其他格式请先转码。</p></section>
+</div></main>
+<div id="bottom"><footer><div class="meta"><small id="status">设备离线</small><h3 id="title">等待连接</h3><p id="time"></p></div><button id="key" disabled onclick="transport('key')" class="primary">播放</button><button id="stop" disabled onclick="transport('stop')">停止</button></footer></div>
+<dialog id="login"><form id="auth"><h2>连接记忆刻录</h2><p>SoundKeeper-8684 · 输入设备热点密码</p><input type="password" autocomplete="current-password" required id="passcode" placeholder="设备密码"><p id="loginErr"></p><button class="primary">连接</button></form></dialog>
+<dialog id="net"><form id="wifi"><h2>设备设置</h2><p id="address"></p><label>电脑曲库 IPv4 地址<input required id="pc"></label><label>2.4 GHz Wi-Fi 名称<input id="ssid" placeholder="留空保持现有网络"></label><label>Wi-Fi 密码<input id="pass" type="password" autocomplete="off"></label><p>仅在可信网络配网。热点控制页可继续使用，在线点歌需要电脑曲库运行。</p><div class="row"><button type="button" onclick="$('net').close()">取消</button><button class="primary right">保存</button></div></form></dialog>
+<dialog id="bind"><form id="binding"><h2 id="bindTitle"></h2><p>保存后，下次有效刷入时播放新曲目。</p><select id="select" required></select><div class="row"><button type="button" onclick="$('bind').close()">取消</button><button class="primary right">确认改绑</button></div></form></dialog>
+<dialog id="promptBox"><form id="search"><h2 id="headline"></h2><input id="q" required maxlength="200"><p id="why"></p><div id="results"></div><div class="row bar"><button type="button" onclick="cancelPrompt()">取消</button><button class="primary right" id="submit"></button></div></form></dialog>
+<script>
+/* PALETTE */
+/* SCRIPT */
+</script></body></html>

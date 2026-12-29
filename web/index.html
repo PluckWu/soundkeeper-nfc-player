@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>记忆刻录 · SoundKeeper</title>
+<style>
+
+    :root {
+      --bg-canvas: #F5EFE4;
+      --bg-surface: #FCF9F3;
+      --bg-elevated: #FFFDF9;
+      --bg-inset: #EDE5D7;
+      --border-warm: #E2D7C5;
+      --border-strong: #CCBFA9;
+      --ink-primary: #2A231E;
+      --ink-secondary: #685B4F;
+      --ink-muted: #988A7A;
+      --accent-persimmon: #D65A31;
+      --accent-persimmon-hover: #BF4B25;
+      --accent-amber: #C98E2B;
+      --accent-sage: #477858;
+      --accent-crimson: #BE3E34;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Subtle sunlit paper grain texture */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .font-serif-editorial {
+      font-family: "Playfair Display", "ZCOOL XiaoWei", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      letter-spacing: 0.035em;
+      font-variant-numeric: lining-nums;
+    }
+
+    .font-brand-latin {
+      font-family: "Playfair Display", Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .font-mono-code {
+      font-family: "Space Mono", "JetBrains Mono", "SF Mono", "Menlo", "Consolas", monospace;
+      letter-spacing: 0.02em;
+    }
+
+    /* Elevated warm card */
+    .warm-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 2px 6px rgba(74, 55, 35, 0.03), 0 10px 24px rgba(74, 55, 35, 0.045);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+
+    .warm-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 4px 12px rgba(74, 55, 35, 0.05), 0 16px 32px rgba(74, 55, 35, 0.075);
+    }
+
+    /* Tactile inset well */
+    .warm-inset {
+      background: var(--bg-inset);
+      border: 1px solid #DFD4C2;
+      box-shadow: inset 0 1px 3px rgba(66, 49, 31, 0.06);
+    }
+
+    /* Vinyl Disc Visual */
+    .vinyl-stage {
+      position: relative;
+      width: 112px;
+      height: 82px;
+      flex-shrink: 0;
+    }
+
+    .vinyl-sleeve {
+      position: absolute;
+      left: 0;
+      top: 2px;
+      width: 78px;
+      height: 78px;
+      border-radius: 7px;
+      border: 1px solid rgba(42, 35, 30, 0.14);
+      box-shadow: 2px 4px 10px rgba(42, 35, 30, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      z-index: 2;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px;
+    }
+
+    .vinyl-sleeve::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 48%, rgba(42,35,30,0.08) 100%);
+      pointer-events: none;
+    }
+
+    .vinyl-disc {
+      position: absolute;
+      right: 2px;
+      top: 4px;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, transparent 0 15px, rgba(255,255,255,0.06) 15.5px 16px, transparent 16.5px),
+        repeating-radial-gradient(circle at center, #25211E 0px, #25211E 2px, #1B1816 2.5px, #2D2824 3.5px);
+      box-shadow: 0 3px 10px rgba(28, 22, 18, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      z-index: 1;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vinyl-disc::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 25deg,
+        transparent 0deg,
+        rgba(255, 245, 230, 0.14) 32deg,
+        transparent 68deg,
+        transparent 180deg,
+        rgba(255, 245, 230, 0.12) 215deg,
+        transparent 255deg
+      );
+      pointer-events: none;
+    }
+
+    .vinyl-label {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+    }
+
+    .vinyl-spindle {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #F5EFE4;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.45);
+    }
+
+    .disc-card:hover .vinyl-disc {
+      transform: translateX(7px);
+    }
+
+    .disc-card.is-playing .vinyl-disc {
+      transform: translateX(10px);
+    }
+
+    .disc-card.is-playing .vinyl-disc-rotor {
+      animation: vinylSpin 3.6s linear infinite;
+    }
+
+    @keyframes vinylSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* LED indicator glow */
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .led-ready {
+      background-color: #DCD6CA;
+      box-shadow: 0 0 0 2px rgba(220, 214, 202, 0.35), 0 0 6px rgba(255, 252, 244, 0.8);
+    }
+    .led-playing {
+      background-color: #4D8B62;
+      box-shadow: 0 0 0 2px rgba(77, 139, 98, 0.25), 0 0 9px rgba(77, 139, 98, 0.65);
+    }
+    .led-paused {
+      background-color: #D99B29;
+      box-shadow: 0 0 0 2px rgba(217, 155, 41, 0.25), 0 0 9px rgba(217, 155, 41, 0.65);
+    }
+    .led-error {
+      background-color: #C94338;
+      box-shadow: 0 0 0 2px rgba(201, 67, 56, 0.25), 0 0 9px rgba(201, 67, 56, 0.7);
+      animation: ledPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes ledPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Drag-over feedback */
+    .drop-active {
+      border-color: var(--accent-persimmon) !important;
+      background-color: #FDF3EC !important;
+      box-shadow: 0 0 0 3px rgba(214, 90, 49, 0.14) !important;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6CBB8;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #BFB19B;
+    }
+
+    /* NFC Scan ripple */
+    @keyframes nfcRipple {
+      0% { box-shadow: 0 0 0 0 rgba(214, 90, 49, 0.45); }
+      100% { box-shadow: 0 0 0 12px rgba(214, 90, 49, 0); }
+    }
+    .nfc-scanning {
+      animation: nfcRipple 0.75s ease-out 2;
+    }
+  
+main,header,footer{position:relative;max-width:1100px;margin:auto;padding:0 20px}header,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{height:76px}h1,h2,h3,p{margin:0}h1{font-size:24px;font-weight:500}h1 span{font-size:20px;color:#ad4928}
+h2{font-size:21px}h3{font-size:16px;overflow-wrap:anywhere}p,small,code{color:#685b4f;line-height:1.65;font-size:13px;overflow-wrap:anywhere}
+button,input,select{font:inherit;font-size:14px;color:inherit;border:1px solid #d9cbb8;background:#fffdf9;border-radius:10px;padding:10px 13px;max-width:100%}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.primary{background:#c54c25;color:white;border-color:#c54c25}button:hover{border-color:#b44722}
+input,select{width:100%;margin:6px 0 12px}button:active{transform:scale(.98)}
+.right{margin-left:auto}.warm-card,dialog{border-radius:18px;padding:18px}main{padding-bottom:126px}
+#disks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}article{display:flex;align-items:center;gap:16px;min-width:0}
+.meta{flex:1;min-width:0}.meta code{font-size:11px}.meta h3{margin:4px 0}.meta button{margin-top:8px;padding:6px 10px;font-size:12px}
+article.active{border-color:#c54c25}.vinyl-sleeve{font:italic 34px Georgia;line-height:1.2} .visual{width:112px;height:82px;position:relative;flex-shrink:0}
+.vinyl-sleeve small{font:10px monospace;letter-spacing:1px;color:inherit}.bar{margin:25px 0 14px}.file{border-top:1px solid #e5dccc;padding:14px 0}.file:first-child{border:0}.file button{padding:7px 10px}
+dialog{background:#fcf9f3;border:1px solid #d8cbb7;color:inherit;width:min(400px,91vw);max-height:88dvh}dialog::backdrop{background:#30251d66;backdrop-filter:blur(4px)}
+dialog h2,dialog p{margin-bottom:12px}dialog label{font-size:13px}
+#bottom{position:fixed;bottom:0;width:100%;background:#29231f;color:#fffaf2;padding:16px 0 calc(16px + env(safe-area-inset-bottom));z-index:5}
+footer p,footer small{color:#eadccc}footer button{background:#443932;border-color:#786655}footer h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#link{color:#477858;font-size:13px}#notice,#why{color:#a23328}#results button{display:block;width:100%;text-align:left;margin:6px 0}#box[aria-busy=true]{opacity:.55;pointer-events:none}
+@media(max-width:975px){#disks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#disks{grid-template-columns:1fr;gap:10px}main,header,footer{padding-left:14px;padding-right:14px}header{height:64px;gap:7px}h1{font-size:20px}h1 span{font-size:16px}.warm-card{padding:14px}header button{padding:8px}input,select{font-size:16px}.file{gap:5px}.bar{gap:7px}.bar button{font-size:13px;padding:9px}#link{font-size:12px}}
+</style></head>
+<body>
+<header>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#F3EADB" stroke="#2A231E" stroke-width="1.5"/>
+            <circle cx="10.5" cy="12" r="5.5" fill="#2A231E"/>
+            <circle cx="10.5" cy="12" r="2.2" fill="#D65A31"/>
+            <circle cx="10.5" cy="12" r="0.7" fill="#FCF9F3"/>
+            <path d="M18 7.5V13.2L15.6 15.2" stroke="#685B4F" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18" cy="7.5" r="1.2" fill="#C98E2B"/>
+          </svg><h1 class="font-serif-editorial">记忆刻录 <span class="font-brand-latin">SoundKeeper</span></h1><button class="right" onclick="openNet()">设备设置</button></header>
+<main>
+<section class="warm-card row"><div class="meta"><strong id="link">正在连接…</strong><p id="summary"></p><p id="notice" role="status"></p></div><button hidden id="claim" class="primary" onclick="claim()">接管点歌</button></section>
+<div id="box" aria-busy="true">
+<div class="row bar"><h2 class="font-serif-editorial">实体唱片</h2><button class="right" id="scan" onclick="act('scan',{on:+!s.scan})">读 UID</button></div>
+<p id="read"></p><section id="disks"></section>
+<div class="row bar"><h2 class="font-serif-editorial">音频库</h2><button class="right" onclick="choose('recordings')">上传录音</button><button class="primary" onclick="choose('music')">＋ 上传歌曲</button></div>
+<input id="file" type="file" accept=".mp3,audio/mpeg" hidden><section class="warm-card"><p id="progress"></p><div id="files"></div><p>支持 44.1 / 48 kHz MP3，单个文件最大 32 MB。其他格式请先转码。</p></section>
+</div></main>
+<div id="bottom"><footer><div class="meta"><small id="status">设备离线</small><h3 id="title">等待连接</h3><p id="time"></p></div><button id="key" disabled onclick="transport('key')" class="primary">播放</button><button id="stop" disabled onclick="transport('stop')">停止</button></footer></div>
+<dialog id="login"><form id="auth"><h2>连接记忆刻录</h2><p>SoundKeeper-8684 · 输入设备热点密码</p><input type="password" autocomplete="current-password" required id="passcode" placeholder="设备密码"><p id="loginErr"></p><button class="primary">连接</button></form></dialog>
+<dialog id="net"><form id="wifi"><h2>设备设置</h2><p id="address"></p><label>电脑曲库 IPv4 地址<input required id="pc"></label><label>2.4 GHz Wi-Fi 名称<input id="ssid" placeholder="留空保持现有网络"></label><label>Wi-Fi 密码<input id="pass" type="password" autocomplete="off"></label><p>仅在可信网络配网。热点控制页可继续使用，在线点歌需要电脑曲库运行。</p><div class="row"><button type="button" onclick="$('net').close()">取消</button><button class="primary right">保存</button></div></form></dialog>
+<dialog id="bind"><form id="binding"><h2 id="bindTitle"></h2><p>保存后，下次有效刷入时播放新曲目。</p><select id="select" required></select><div class="row"><button type="button" onclick="$('bind').close()">取消</button><button class="primary right">确认改绑</button></div></form></dialog>
+<dialog id="promptBox"><form id="search"><h2 id="headline"></h2><input id="q" required maxlength="200"><p id="why"></p><div id="results"></div><div class="row bar"><button type="button" onclick="cancelPrompt()">取消</button><button class="primary right" id="submit"></button></div></form></dialog>
+<script>
+const LABEL_COLORS = [
+      { id: 'persimmon', name: '柿红', hex: '#D65A31', sleeve: '#F6E8DF', ink: '#6B2A14' },
+      { id: 'amber',     name: '琥珀黄', hex: '#C98E2B', sleeve: '#F6EEDB', ink: '#654510' },
+      { id: 'sage',      name: '松石绿', hex: '#477858', sleeve: '#E5EFE8', ink: '#1E402A' },
+      { id: 'slate',     name: '灰蓝',   hex: '#4D6B82', sleeve: '#E5EDF3', ink: '#1F3545' },
+      { id: 'burgundy',  name: '酒红',   hex: '#9B4249', sleeve: '#F3E5E6', ink: '#4E1A1E' },
+      { id: 'espresso',  name: '焦糖棕', hex: '#7C5A43', sleeve: '#EFE7DF', ink: '#3B281B' }
+    ];
+const $=id=>document.getElementById(id), put=(id,value)=>$(id).textContent=value
+const sid=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+let pass=sessionStorage.box||'',s={},lib={},online=false,busy=false,edit,folder,shown='',sending=false,beat=0,owned=false
+const names=['','','','蓝牙音箱','联网搜歌','灵感唱片']
+async function api(op,args={},keepalive=false){
+ const controller=new AbortController(),t=setTimeout(()=>controller.abort(),4500)
+ try{
+  const r=await fetch('/api',{method:'POST',headers:{'X-SoundKeeper':pass},body:new URLSearchParams({op,sid,...args}),keepalive,signal:controller.signal})
+  if(r.status===403){pass='';sessionStorage.removeItem('box');login()}
+  if(!r.ok)throw Error(await r.text())
+  return await r.json()
+ }finally{clearTimeout(t)}
+}
+function login(){if(!$('login').open)$('login').showModal()}
+$('login').oncancel=e=>e.preventDefault()
+$('auth').onsubmit=async e=>{
+ e.preventDefault();pass=$('passcode').value
+ try{await api('state');sessionStorage.box=pass;$('login').close();await refresh()}
+ catch(err){put('loginErr',err.message)}
+}
+function render(){
+ $('disks').innerHTML=lib.discs.map(({path,uid},i)=>{
+  const c=LABEL_COLORS[i],f=lib.files.find(x=>x.path===path)
+  return '<article class="warm-card disc-card"><div class="visual"><div class="vinyl-sleeve" style="background:'+c.sleeve+';color:'+c.ink+'">'+('ABCDEF'[i])+'<small>NO. 0'+(i+1)+'</small></div><div class="vinyl-disc"><div class="vinyl-label" style="background:'+c.hex+'"><div class="vinyl-spindle"></div></div></div></div><div class="meta"><h3>'+esc(names[i]||path.split('/').pop())+'</h3><code>'+esc(uid||'待录入')+'</code>'+(!uid?'<button onclick="pairCard('+i+')">录入唱片</button>':'')+(i<3?'<div><button onclick="bind('+i+')">改绑曲目</button> '+(f?'':'文件缺失')+'</div>':'')+'</div></article>'
+ }).join('')
+ $('files').innerHTML=lib.files.map(({path,size},i)=>{
+  const refs=lib.discs.map((d,k)=>d.path===path?'ABC'[k]:'').join(' ')
+  return '<div class="row file"><div class="meta"><h3>'+esc(path.split('/').pop())+'</h3><p>'+(size/1048576).toFixed(2)+' MB · '+(refs.trim()?'唱片 '+refs:'未绑定')+'</p></div><button onclick="renameFile('+i+')">改名</button><button onclick="removeFile('+i+')">删除</button></div>'
+ }).join('')||'<p>还没有 MP3 文件</p>'
+}
+const errMap={PHONE_INACTIVE:'请先打开本页并保持亮屏（或点「接管点歌」），再放上 E/F 唱片',UNKNOWN_UID:'未识别的唱片',MULTIPLE_CARDS:'检测到多张唱片重叠'}
+function draw(){
+ put('link',s.device+' · '+(s.fatal?'需检查':s.mine?'本机控制中':'已连接'))
+ put('summary','SD 剩余 '+(s.freeKB/1024).toFixed(0)+' MB · '+(s.ip==='0.0.0.0'?'热点模式':s.ip))
+ $('claim').hidden=!!s.mine||!!s.fatal
+ put('notice',s.fatal||errMap[s.error]||s.error||'')
+ $('box').setAttribute('aria-busy',!!s.fatal)
+ put('status',s.slot===3?(s.bt?'蓝牙已连接':'等待蓝牙连接'):({PLAYING:'正在播放',READY:'准备就绪',ENDED:'播放结束',PAUSED:'已暂停'}[s.state]))
+ put('title',s.title||'放一张唱片，开始播放')
+ put('time',Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0')+'　旋钮 '+s.volume+'%')
+ put('key',s.state==='ENDED'?'重播':s.state==='PLAYING'?'暂停':'继续')
+ $('key').disabled=s.slot<0||(s.slot===3&&!s.bt);$('stop').disabled=s.slot<0
+ put('scan',s.scan?'退出识别':'读 UID')
+ put('read',s.scan?'请移开旧唱片，等一秒再放新唱片':s.read?'识别结果　'+s.read:'')
+ document.querySelectorAll('article').forEach((a,i)=>a.classList.toggle('active',i===s.slot))
+}
+async function refresh(){
+ if(busy||!pass||document.hidden||sending)return
+ busy=true
+ try{
+  const due=owned&&Date.now()-beat>1500
+  s=await api(due?'beat':'state');if(due)beat=Date.now()
+  if(!s.fatal&&!s.mine&&!s.taken&&!document.hidden){s=await api('claim');beat=Date.now()}
+  owned=!!s.mine;online=true
+  if(!s.fatal&&s.rev!==lib.rev){lib=await api('list');render()}
+  draw()
+  if(!s.prompt||document.hidden){$('promptBox').close();return}
+  if(!s.ack){s=await api('ack',{id:s.id});if(!s.ack||document.hidden)return}
+  const ident=s.boot+'-'+s.id
+  if(ident!==shown){
+   shown=ident;const magic=s.prompt==='F'
+   put('headline',magic?'输入灵感':'可以联网搜歌了');put('submit',magic?'为我选一首':'搜索')
+   $('q').value='';$('q').placeholder=magic?'输入此刻的心情、场景或想听的歌':'输入歌名、歌手或关键词（SD 卡与电脑曲库）'
+   $('results').replaceChildren()
+   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+  }
+  if(!$('promptBox').open)$('promptBox').showModal()
+  put('why',s.loading?'正在连接曲库与准备音频…':s.why||'')
+  $('submit').disabled=!!s.loading
+  const rows=(s.results||[]).map((r,i)=>'<button type="button" onclick="chooseSong('+i+')">'+esc(r.title)+' · '+esc(r.artist)+'</button>').join('')
+  if(rows!==$('results').innerHTML)$('results').innerHTML=rows
+ }catch(err){
+  if(err.message.includes('控制权'))owned=false
+  online=false;put('link','连接中断 · 数据已过期');$('box').setAttribute('aria-busy',true)
+  $('key').disabled=$('stop').disabled=true;$('promptBox').close()
+ }finally{busy=false}
+}
+async function act(op,args={}){
+ if(!online||sending)return
+ try{await api(op,args);await refresh();return true}catch(err){alert(err.message);await refresh();return false}
+}
+async function claim(){if(!s.taken||confirm('接管这台音乐盒？'))await act('claim')}
+function transport(op){return act(op,{gen:s.gen,state:s.state})}
+function openNet(){
+ const solo=!!s.standalone
+ document.querySelectorAll('#wifi label,#wifi .primary').forEach(el=>el.hidden=solo)
+ put('address',solo?'独立脱机模式 · 内置 6 首演示曲库 · 热点 192.168.4.1 / soundkeeper.local':'热点 192.168.4.1 / soundkeeper.local　局域网 '+s.ip)
+ $('pc').value=s.pc;$('net').showModal()
+}
+$('wifi').onsubmit=async e=>{e.preventDefault();if(await act('wifi',{pc:$('pc').value,ssid:$('ssid').value,pass:$('pass').value})){$('pass').value='';$('net').close()}}
+function bind(i){
+ edit={i,rev:lib.rev};put('bindTitle','唱片 '+'ABC'[i]+' · 改绑曲目')
+ $('select').innerHTML=lib.files.map(f=>'<option>'+esc(f.path)+'</option>').join('')
+ $('select').value=lib.discs[i].path;$('bind').showModal()
+}
+$('binding').onsubmit=async e=>{e.preventDefault();if(await act('bind',{...edit,path:$('select').value}))$('bind').close()}
+function renameFile(i){
+ const path=lib.files[i].path,k=path.lastIndexOf('/')+1,n=prompt('新文件名（保留 .mp3）',path.slice(k))
+ if(n&&n!==path.slice(k))act('rename',{path,to:path.slice(0,k)+n,rev:lib.rev})
+}
+function removeFile(i){
+ const path=lib.files[i].path,refs=lib.discs.map((x,k)=>x.path===path?'ABC'[k]:'').join('')
+ if(refs)return alert('请先改绑唱片 '+refs)
+ if(confirm('确认从 SD 卡删除 '+path+'？'))act('delete',{path,rev:lib.rev})
+}
+function cancelPrompt(){shown='';act('cancel',{id:s.id});$('promptBox').close()}
+$('promptBox').oncancel=cancelPrompt
+$('search').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q&&!s.loading){$('submit').disabled=true;act('find',{id:s.id,q})}}
+function chooseSong(index){if(!s.loading){$('results').replaceChildren();act('select',{id:s.id,index})}}
+async function choose(dir){
+ if(s.slot>=0&&(!confirm('上传前需要停止当前播放，继续吗？')||!await transport('stop')))return
+ folder=dir;$('file').click()
+}
+$('file').onchange=()=>{
+ const f=$('file').files[0];$('file').value=''
+ if(!f)return
+ if(!/\.mp3$/i.test(f.name)||f.size>33554432)return alert('请选择不超过 32 MB 的 MP3 文件')
+ const x=new XMLHttpRequest(),d=new FormData();d.append('file',f)
+ x.open('POST','/upload?'+new URLSearchParams({path:'/'+folder+'/'+f.name,size:f.size,rev:lib.rev}))
+ x.setRequestHeader('X-SoundKeeper',pass);sending=true
+ x.upload.onprogress=e=>put('progress','正在上传 '+Math.round(e.loaded/e.total*100)+'%')
+ x.onloadend=()=>{sending=false;put('progress',x.status===200?'上传完成':x.responseText||'上传中断');refresh()}
+ x.send(d)
+}
+document.onvisibilitychange=()=>{
+ if(document.hidden){$('promptBox').close();if(owned){owned=false;api('release',{},true).catch(()=>{})}}
+ else refresh()
+}
+if(!pass)login();else refresh()
+setInterval(refresh,700)
+
+function pairCard(i){
+ if(!s.read)return alert('请先点「读 UID」，再放上要录入的唱片。')
+ if(confirm('将 '+s.read+' 录入唱片 '+'ABCDEF'[i]+'？'))act('pair',{i,uid:s.read,rev:lib.rev})
+}
+
+</script></body></html>

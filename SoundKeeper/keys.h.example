@@ -1,0 +1,4 @@
+#pragma once
+// Copy to SoundKeeper/keys.h (or run `python tools/keys.py`) before compiling.
+#define BOX_PASS "change-me-ap-pass"
+#define MUSIC_KEY "change-me-catalog-api-key"

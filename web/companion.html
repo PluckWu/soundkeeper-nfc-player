@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>记忆刻录 · 选曲</title>
+<style>
+*{box-sizing:border-box}body{background:#f5efe4;color:#2a231e;font:15px/1.6 system-ui;margin:auto;width:min(94%,480px);padding:22px 7px}
+h1,h2{font-family:"Songti SC",serif;font-weight:500;margin:0 0 15px}i{font:bold italic 22px Georgia;color:#b24a27}
+section,dialog{color:inherit;border:1px solid #dfd4c2;border-radius:22px;background:#fcf9f3;padding:23px;box-shadow:0 10px 24px #4a372309}
+dialog{width:min(92vw,420px);max-height:88dvh}dialog::backdrop{background:#33241777}p{color:#685b4f;font-size:14px;margin:10px 0}
+button,input{font:inherit;padding:11px;border-radius:12px;border:1px solid #d8cbb7;background:#fffdf9;color:inherit;margin:6px 0;width:100%}
+.primary{background:#c64d27;color:white;border-color:#c64d27}button:disabled{opacity:.55}
+#vinyl{height:185px;width:185px;margin:18px auto 30px;border-radius:50%;background:radial-gradient(circle,#f5efe4 0 5px,#d65a31 6px 33px,transparent 34px),repeating-radial-gradient(circle,#24201e 0 3px,#332e2b 4px 5px);box-shadow:4px 9px 14px #2a231e33}
+#err,#hint{color:#a33821}#song{font-size:21px;font-weight:550;overflow-wrap:anywhere}small{font:12px monospace;letter-spacing:1px;color:#765740}
+</style>
+<h1>记忆刻录 <i>SoundKeeper</i></h1>
+<section><small>SOUNDKEEPER-8684　/　USB</small><div id="vinyl"></div>
+<div id="song">连接音乐盒</div><p id="state">手机和电脑需在同一局域网。</p>
+<form id="login"><input id="pass" placeholder="设备密码" type="password" required><button class="primary">接管点歌</button></form>
+<p id="err" role="status"></p></section>
+<dialog id="box"><form id="form"><h2 id="title"></h2><input id="q" maxlength="200" required>
+<p id="hint"></p><div id="results"></div><button id="submit" class="primary"></button><button id="cancel" type="button">取消</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id), show=(id,t)=>$(id).textContent=t
+const sid=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('')
+let active=false,work=false,event={},seen=''
+async function rpc(op,args={}){
+ const r=await fetch('/phone',{method:'POST',headers:{'X-SoundKeeper':$('pass').value},body:JSON.stringify({op,sid,...event,...args}),keepalive:op==='release'})
+ if(!r.ok)throw Error(r.status===403?'密码错误':'曲库离线')
+ const s=await r.json()
+ if(s.error)throw Error(s.error)
+ return s
+}
+async function poll(op='beat'){
+ if(document.hidden||work||(!active&&op!=='claim'))return
+ work=true
+ try{
+  const s=await rpc(op)
+  if(document.hidden)return
+  active=true;$('login').hidden=true;show('err','')
+  show('song',s.title||'已连接记忆刻录')
+  show('state',s.learn?'正在录入实体唱片':({PLAYING:'播放中',PAUSED:'已暂停',READY:'准备就绪',ENDED:'播放结束'}[s.state]+' · 放上 E 唱片可搜歌'))
+  if(!s.prompt){$('box').close();return}
+  const stamp=s.boot+'-'+s.id
+  if(stamp!==seen){
+   event={id:s.id,boot:s.boot}
+   if(!s.ack)await rpc('ack')
+   if(document.hidden)return
+   seen=stamp;const magic=s.prompt==='F'
+   show('title',magic?'输入灵感':'可以联网搜歌了')
+   show('submit',magic?'为我选一首':'搜索')
+   show('hint','');$('results').replaceChildren();$('q').value=''
+   $('q').placeholder=magic?'雨后的杭州，想骑车回学校':'输入歌名、歌手或关键词'
+   $('box').showModal()
+  }
+ }catch(e){active=false;$('box').close();$('login').hidden=false;show('err',e.message)}
+ finally{work=false}
+}
+$('login').onsubmit=e=>{
+ e.preventDefault()
+ poll('claim')
+}
+async function query(op,args){
+ if(work)return
+ work=true;$('submit').disabled=true
+ show('hint',op==='find'?'正在选曲…':'正在切换…')
+ try{
+  const r=await rpc(op,args)
+  $('results').replaceChildren();show('hint','')
+  if(r.played){$('box').close();show('song',r.played)}
+  for(const song of r.results||[]){
+   const b=document.createElement('button');b.type='button'
+   b.textContent=song.title+' · '+song.artist;b.onclick=()=>query('play',{song:song.id})
+   $('results').append(b)
+  }
+ }catch(e){show('hint',e.message)}
+ finally{work=false;$('submit').disabled=false}
+}
+$('form').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q)query('find',{q})}
+$('cancel').onclick=$('box').oncancel=()=>{rpc('cancel').catch(()=>{});$('box').close()}
+document.onvisibilitychange=()=>{if(document.hidden&&active){active=false;$('box').close();$('login').hidden=false;rpc('release').catch(()=>{})}}
+setInterval(()=>poll(),350)
+</script></html>
